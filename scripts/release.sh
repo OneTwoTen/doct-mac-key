@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Build, sign, archive and publish a DoctKey version to public GitHub Releases.
+# Re-runnable: if the release already exists but lacks the ZIP, attach it; if
+# the ZIP is already attached, do nothing.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,15 +41,21 @@ ARCHIVE="$ROOT/build/DoctKey-$VERSION-macos-arm64.zip"
 
 ASSET_NAME="$(basename "$ARCHIVE")"
 
+# An existing release is fine as long as it carries the package the updater
+# looks for. If the package is missing (e.g. the release was created from the
+# GitHub UI), reuse the release and attach the freshly built ZIP instead of
+# failing. If the package is already there, the command is a no-op.
+RELEASE_EXISTS=0
 if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
-  echo "error: release $TAG already exists" >&2
+  RELEASE_EXISTS=1
   EXISTING_ASSETS="$(gh release view "$TAG" --repo "$REPOSITORY" \
     --json assets --jq '.assets[].name' 2>/dev/null || true)"
-  if ! grep -Fxq "$ASSET_NAME" <<<"$EXISTING_ASSETS"; then
-    echo "note: $TAG ships no $ASSET_NAME, so installed DoctKey builds cannot update from it" >&2
-    echo "hint: attach the package with: gh release upload $TAG $ARCHIVE --repo $REPOSITORY" >&2
+  if grep -Fxq "$ASSET_NAME" <<<"$EXISTING_ASSETS"; then
+    echo "==> $TAG already ships $ASSET_NAME; nothing to publish"
+    echo "Published: https://github.com/$REPOSITORY/releases/tag/$TAG"
+    exit 0
   fi
-  exit 1
+  echo "==> release $TAG exists but has no $ASSET_NAME; building and attaching the package"
 fi
 
 echo "==> building DoctKey $VERSION"
@@ -61,17 +69,22 @@ echo "==> creating $ARCHIVE"
 rm -f "$ARCHIVE"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ARCHIVE"
 
-echo "==> publishing $TAG to $REPOSITORY"
-gh release create "$TAG" "$ARCHIVE" \
-  --repo "$REPOSITORY" \
-  --title "DoctKey $VERSION" \
-  --notes "DoctKey Vietnamese input method for macOS. This release is published outside the Apple App Store."
+if [[ "$RELEASE_EXISTS" -eq 1 ]]; then
+  echo "==> uploading $ASSET_NAME to existing $TAG"
+  gh release upload "$TAG" "$ARCHIVE" --repo "$REPOSITORY"
+else
+  echo "==> publishing $TAG to $REPOSITORY"
+  gh release create "$TAG" "$ARCHIVE" \
+    --repo "$REPOSITORY" \
+    --title "DoctKey $VERSION" \
+    --notes "DoctKey Vietnamese input method for macOS. This release is published outside the Apple App Store."
+fi
 
 echo "==> verifying the published package"
 PUBLISHED_ASSETS="$(gh release view "$TAG" --repo "$REPOSITORY" \
   --json assets --jq '.assets[].name' 2>/dev/null || true)"
 if ! grep -Fxq "$ASSET_NAME" <<<"$PUBLISHED_ASSETS"; then
-  echo "error: $TAG was published without $ASSET_NAME; installed DoctKey builds cannot update from it" >&2
+  echo "error: $TAG does not contain $ASSET_NAME; installed DoctKey builds cannot update from it" >&2
   echo "hint: attach the package with: gh release upload $TAG $ARCHIVE --repo $REPOSITORY" >&2
   exit 1
 fi

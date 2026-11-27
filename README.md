@@ -93,8 +93,9 @@ qua bộ cập nhật tích hợp.
 
 > **Quan trọng:** bộ cập nhật chỉ nhận bản phát hành có đính kèm
 > `DoctKey-<version>-macos-arm64.zip` (đúng phiên bản trong tag). Bản phát hành tạo tay
-> trên GitHub UI hoặc từ pull request không có gói này sẽ không dùng để cập nhật được —
-> hãy tạo bằng `make release` hoặc tải gói lên bằng
+> trên GitHub UI hoặc từ pull request không có gói này sẽ không dùng để cập nhật được.
+> Chạy lại `make release VERSION=X.Y.Z` để tự đính kèm gói vào bản phát hành đã có;
+> nếu bản phát hành đã có gói thì lệnh này không làm gì. Có thể đính kèm tay bằng
 > `gh release upload vX.Y.Z build/DoctKey-X.Y.Z-macos-arm64.zip`.
 
 ### Cài cho riêng người dùng (macOS cũ hơn)

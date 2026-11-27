@@ -47,6 +47,7 @@ diagnose:
 	./scripts/diagnose.sh
 
 # Sign and publish a versioned ZIP to the public GitHub Releases feed.
+# Re-running for an existing release attaches the ZIP if it is missing.
 # Example: make release VERSION=0.2.1
 release:
 	@test -n "$(VERSION)" || { echo 'Usage: make release VERSION=0.2.1'; exit 2; }
