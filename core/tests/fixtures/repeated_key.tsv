@@ -1,0 +1,43 @@
+# DoctKey acceptance fixtures — repeated keys undo marks in any word length.
+# Format: method,mode,smart,tone_style <TAB> keys <TAB> expected document text
+#
+# Repeating an operator cancels the mark it applied and emits the literal key.
+# That is how a Vietnamese typist fixes a wrong mark (`serr` -> ser, `tooss` ->
+# tôs), so the rule applies beyond the tiny `aaa`/`ass` patterns. English words
+# whose doubled letter hits the same rule (`boss`, `pass`, `mass`, `basis`) are
+# carried by the collision list in `core/src/english.rs` and stay literal.
+
+telex,vi,1,modern	ser	sẻ
+telex,vi,1,modern	serr	ser
+telex,vi,1,modern	toos	tố
+telex,vi,1,modern	tooss	tôs
+telex,vi,1,modern	ass	as
+telex,vi,1,modern	aaa	aa
+telex,vi,1,modern	aww	aw
+telex,vi,1,modern	vieejt	việt
+
+# the undo also works inside a sentence and after a word boundary
+telex,vi,1,modern	serr nam	ser nam
+telex,vi,1,modern	tooi serr	tôi ser
+
+# English spellings with the same shape stay literal (collision list)
+telex,vi,1,modern	boss	boss
+telex,vi,1,modern	pass	pass
+telex,vi,1,modern	less	less
+telex,vi,1,modern	mass	mass
+telex,vi,1,modern	basis	basis
+telex,vi,1,modern	amass	amass
+telex,vi,1,modern	class	class
+telex,vi,1,modern	staff	staff
+telex,vi,1,modern	order	order
+telex,vi,1,modern	deliveryor	deliveryor
+telex,vi,1,modern	coffee	coffee
+telex,vi,1,modern	error	error
+
+# smart off is pure Telex and always undoes
+telex,vi,0,modern	serr	ser
+telex,vi,0,modern	tooss	tôs
+
+# VNI: the repeated digit undoes the same way
+vni,vi,1,modern	a11	a
+vni,vi,1,modern	vie65t	việt

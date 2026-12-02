@@ -175,6 +175,9 @@ struct Rendered {
     word: String,
     /// Whether the smart fallback took the literal keystrokes.
     escaped: bool,
+    /// Whether the rendered letters form a valid Vietnamese syllable/prefix with
+    /// an allowed tone. This is the input of the literal-fallback decision.
+    valid: bool,
     /// Index of a letter produced by a standalone `w` (`w → ư`), if any.
     standalone_w: Option<usize>,
 }
@@ -273,7 +276,8 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     // `class`, `staff`). Keep the exception only when the untoned result is still
     // a Vietnamese syllable/prefix, or when the whole word is a tiny undo
     // pattern.
-    let undo_exemption = last_key_undo && (valid || raw.len() <= 3);
+    let undo_exemption =
+        last_key_undo && (valid || raw.len() <= 3 || prefix_was_valid(cfg, raw));
     // A known English collision keeps its literal keystrokes even when the same
     // keys also spell a Vietnamese syllable (`this`, `does`, `best`, `cast`, …).
     // The list is curated so that Vietnamese-first still wins for `trên`, `thế`,
@@ -309,8 +313,28 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     Rendered {
         word,
         escaped,
+        valid,
         standalone_w,
     }
+}
+
+/// Whether the word *before* the last raw key was a valid Vietnamese rendering.
+///
+/// A repeated operator only means "undo the mark" when there was a Vietnamese
+/// reading to undo: `serr` undoes the hook of `sẻ` and yields `ser`, while the
+/// doubled letter of an English spelling (`class`, `staff`) never produced a
+/// Vietnamese syllable and keeps the literal keystrokes. Words where the
+/// pre-undo form *is* Vietnamese but the spelling is English (`boss`, `pass`,
+/// `mass`, …) are carried by the collision list in [`english`].
+fn prefix_was_valid(cfg: &Config, raw: &[RawKey]) -> bool {
+    let Some((_, prefix)) = raw.split_last() else {
+        return false;
+    };
+    if prefix.is_empty() {
+        return false;
+    }
+    let mut letters = Vec::with_capacity(prefix.len());
+    render_word_into(cfg, prefix, &mut letters).valid
 }
 
 /// The DoctKey composition engine.
@@ -1103,6 +1127,39 @@ mod tests {
         assert_eq!(crate::sim::simulate(TELEX_VI, "toasn hojc"), "toán học");
         // Smart off is pure Telex and already applied the mark.
         assert_eq!(word_of(TELEX_VI_NO_SMART, "carm"), "cảm");
+    }
+
+    /// Repeating a tone key cancels the mark and emits the literal letter, in
+    /// any word length, as long as the word before the repeat was Vietnamese.
+    /// This is the documented undo and what UniKey/OpenKey do (`serr` → `ser`).
+    #[test]
+    fn repeated_tone_key_undoes_in_longer_words() {
+        for (keys, expected) in [
+            ("ser", "sẻ"),
+            ("serr", "ser"),
+            ("toos", "tố"),
+            ("tooss", "tôs"),
+            ("ass", "as"),
+            ("aaa", "aa"),
+            ("aww", "aw"),
+            ("vieejt", "việt"),
+        ] {
+            assert_eq!(word_of(TELEX_VI, keys), expected, "keys {keys:?}");
+        }
+        // English spellings where the undo *would* apply are carried by the
+        // collision list, so their doubled letters survive.
+        for word in [
+            "boss", "pass", "less", "mass", "basis", "amass", "class", "staff", "order",
+            "deliveryor", "hardware", "message",
+        ] {
+            assert_eq!(word_of(TELEX_VI, word), word, "word {word:?}");
+        }
+        // ... and the undo does not fire when the pre-undo form was not
+        // Vietnamese (`class` → `clas` is never rendered).
+        assert_eq!(word_of(TELEX_VI, "classs"), "classs");
+        // Smart off is pure Telex and always undoes.
+        assert_eq!(word_of(TELEX_VI_NO_SMART, "serr"), "ser");
+        assert_eq!(crate::sim::simulate(TELEX_VI, "serr nam"), "ser nam");
     }
 
     /// A known English collision wins when its Vietnamese reading is obscure.

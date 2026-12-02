@@ -343,16 +343,19 @@ The detailed order of checks:
 * Otherwise render the **literal raw keystrokes**, e.g. `hello → hello`,
   `meeting → meeting`, `looks → looks` (smart off: `lốk`), `confirm`,
   `fresh`, `google`.
-* Exception (narrow): if the **last processed raw key** was an undo/removal
-  (repeated operator that removed a mark, or `z`/`0` that actually removed a
-  tone or a quality), keep the Vietnamese rendering when the resulting untoned
-  form is still a Vietnamese syllable/prefix, or when the whole word is a tiny
-  2–3 key undo pattern (`aaa → aa`, `ass → as`, `ddd → dd`, `aww → aw`,
-  `aasz → â`, `aaszz → a`, `vieejtz → viêt`). An undo in a longer word whose
-  untoned form is not Vietnamese no longer exempts it, so English words that end
-  in a repeated operator keep their literal keystrokes (`order`, `class`,
-  `staff`, `deliveryor`, `hardware`, `message`). An undo that happened earlier and
-  was followed by more keys never exempted the word.
+* Exception: if the **last processed raw key** was an undo/removal (repeated
+  operator that removed a mark, or `z`/`0` that actually removed a tone or a
+  quality), keep the Vietnamese rendering when the resulting untoned form is
+  still a Vietnamese syllable/prefix, when the whole word is a tiny 2–3 key undo
+  pattern (`aaa → aa`, `ass → as`, `ddd → dd`, `aww → aw`, `aasz → â`,
+  `aaszz → a`, `vieejtz → viêt`), or when the **word before the repeated key was
+  a valid Vietnamese reading** — a repeated operator is how the user cancels a
+  wrong mark, so `serr → ser` and `tooss → tôs`. English spellings whose doubled
+  letter collides with that rule (`boss`, `pass`, `less`, `mass`, `basis`,
+  `amass`) are carried by the collision list, while words where the pre-undo form
+  was never Vietnamese keep their literal keystrokes (`order`, `class`, `staff`,
+  `deliveryor`, `hardware`, `message`). An undo that happened earlier and was
+  followed by more keys never exempts the word.
 * `w → ư` (5.2) is undone when the letter after the `ư` can never follow it in a
   syllable (`sweet → sweet`), and at the end of the word when it is the blind
   `ưo` pair (`two → two`; `ưo` only exists while a coda is still coming, as in

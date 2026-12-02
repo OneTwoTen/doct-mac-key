@@ -36,8 +36,10 @@ hỗ trợ **Telex**, **VNI**, chế độ **tiếng Việt / tiếng Anh**, chu
 - **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; bấm `w`
   lần nữa để lấy chữ `w` (`ww`→`w`, `tww`→`tw`, `chww`→`chw`); còn `kw`, `ew`,
   `new`, `threw` vẫn là `w`.
-- **Khôi phục / undo**: gõ lặp phím biến đổi để huỷ (`aaa→aa`, `ass→as`), `z` xoá dấu,
-  `Esc` trả lại đúng các phím đã gõ, `Backspace` xoá từng phím gốc.
+- **Khôi phục / undo**: gõ lặp phím biến đổi để huỷ (`aaa→aa`, `ass→as`,
+  `serr→ser`, `tooss→tôs`) — áp dụng cả trong từ dài, miễn phần trước phím lặp
+  đang là tiếng Việt hợp lệ; `z` xoá dấu, `Esc` trả lại đúng các phím đã gõ,
+  `Backspace` xoá từng phím gốc.
 - **Phím tắt toàn cục** đổi chế độ tức thì, có menu bar hiển thị VI/EN.
 - Cấu hình bằng file JSON, sửa hotkey/kiểu gõ/kiểu đặt dấu.
 
