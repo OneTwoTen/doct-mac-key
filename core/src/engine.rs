@@ -234,6 +234,7 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     let mut tone = None;
     let mut last_key_undo = false;
     let mut standalone_w = None;
+    let mut w_escape = false;
     match cfg.method {
         Method::Telex => telex::replay(
             raw,
@@ -242,6 +243,7 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
             &mut tone,
             &mut last_key_undo,
             &mut standalone_w,
+            &mut w_escape,
         ),
         Method::Vni => vni::replay(
             raw,
@@ -282,9 +284,15 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     // keystrokes are a known English collision. English also survives because it
     // is *not* Vietnamese (`hello`, `meeting`, `google`) or because the last key
     // was an undo (see above).
+    //
+    // `ww` is the exception: the repeated key *replaces* the standalone `ư`
+    // (`ww` → `w`), so the raw keys no longer map one-to-one to the letters.
+    // Falling back to the raw keystrokes would bring the cancelled key back
+    // (`ww`, `tww`, `chww` — "extra characters"); render the letters instead.
     let escaped = cfg.mode == Mode::Vi
         && cfg.smart_english
         && !raw.is_empty()
+        && !w_escape
         && (english || (!valid && !undo_exemption));
 
     let word = if escaped {
@@ -1022,6 +1030,50 @@ mod tests {
         // Smart off is pure Telex: the collision list is not consulted.
         assert_eq!(word_of(TELEX_VI_NO_SMART, "test"), "tét");
         assert_eq!(word_of(TELEX_VI_NO_SMART, "best"), "bét");
+    }
+
+    /// UniKey parity: a repeated `w` cancels the standalone `ư` and leaves a
+    /// literal `w` (`ww` -> `w`), instead of appending a second letter or falling
+    /// back to the raw keystrokes (`ww`, `tww`, `chww`).
+    #[test]
+    fn repeated_w_leaves_a_literal_w() {
+        for (keys, expected) in [
+            ("w", "ư"),
+            ("ww", "w"),
+            ("www", "ww"),
+            ("tww", "tw"),
+            ("nww", "nw"),
+            ("chww", "chw"),
+            ("ngww", "ngw"),
+            ("thww", "thw"),
+            ("wwa", "wa"),
+            ("wwho", "who"),
+            ("WW", "W"),
+            ("Ww", "W"),
+        ] {
+            assert_eq!(word_of(TELEX_VI, keys), expected, "keys {keys:?}");
+        }
+        // The escape is only for the standalone `w`; every other `w` keeps its
+        // documented behaviour (`tw` = tự, `aww` = aw, `uww` = uw).
+        for (keys, expected) in [
+            ("tw", "tư"),
+            ("chw", "chư"),
+            ("aw", "ă"),
+            ("aww", "aw"),
+            ("ow", "ơ"),
+            ("uw", "ư"),
+            ("uww", "uw"),
+            ("kw", "kw"),
+            ("new", "new"),
+            ("threw", "threw"),
+        ] {
+            assert_eq!(word_of(TELEX_VI, keys), expected, "keys {keys:?}");
+        }
+        // Smart off is pure Telex: the escape still leaves one literal `w`.
+        assert_eq!(word_of(TELEX_VI_NO_SMART, "ww"), "w");
+        // Whole-document form: the collapsed `w` is committed as one character.
+        assert_eq!(crate::sim::simulate(TELEX_VI, "ww "), "w ");
+        assert_eq!(crate::sim::simulate(TELEX_VI, "tww nam"), "tw nam");
     }
 
     /// Regression: the English fallback used to treat a tone key followed by a

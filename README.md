@@ -33,8 +33,9 @@ hỗ trợ **Telex**, **VNI**, chế độ **tiếng Việt / tiếng Anh**, chu
   hoặc khi cách đọc tiếng Việt là từ hiếm (`this`, `those`, `does`, `goes`,
   `door`, `down`, `wrong`). Muốn gõ tiếng Anh chắc chắn từng chữ thì chuyển chế
   độ EN bằng `⌃⌥V`.
-- **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; còn `kw`,
-  `ew`, `new`, `threw` vẫn là `w`.
+- **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; bấm `w`
+  lần nữa để lấy chữ `w` (`ww`→`w`, `tww`→`tw`, `chww`→`chw`); còn `kw`, `ew`,
+  `new`, `threw` vẫn là `w`.
 - **Khôi phục / undo**: gõ lặp phím biến đổi để huỷ (`aaa→aa`, `ass→as`), `z` xoá dấu,
   `Esc` trả lại đúng các phím đã gõ, `Backspace` xoá từng phím gốc.
 - **Phím tắt toàn cục** đổi chế độ tức thì, có menu bar hiển thị VI/EN.

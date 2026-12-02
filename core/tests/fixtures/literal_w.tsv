@@ -1,0 +1,47 @@
+# DoctKey acceptance fixtures — the repeated-`w` escape (UniKey parity).
+# Format: method,mode,smart,tone_style <TAB> keys <TAB> expected document text
+#
+# `w` with no letter to modify becomes `ư` (UniKey's standalone rule). Pressing
+# `w` again cancels that `ư` and leaves a **literal** `w` — it must not append a
+# second letter, and the smart English fallback must not fall back to the raw
+# keystrokes (that produced `ww`, `tww`, `chww`: an extra character).
+
+telex,vi,1,modern	w	ư
+telex,vi,1,modern	ww	w
+telex,vi,1,modern	www	ww
+telex,vi,1,modern	wwww	www
+telex,vi,1,modern	tww	tw
+telex,vi,1,modern	nww	nw
+telex,vi,1,modern	chww	chw
+telex,vi,1,modern	ngww	ngw
+telex,vi,1,modern	thww	thw
+telex,vi,1,modern	wwa	wa
+telex,vi,1,modern	wwho	who
+telex,vi,1,modern	WW	W
+telex,vi,1,modern	Ww	W
+
+# the escape works at every word boundary
+telex,vi,1,modern	ww 	w 
+telex,vi,1,modern	tww nam	tw nam
+telex,vi,1,modern	tooi ww	tôi w
+telex,vi,1,modern	ww, nam	w, nam
+
+# a `w` with a real vowel target keeps the normal operator rules
+telex,vi,1,modern	tw	tư
+telex,vi,1,modern	chw	chư
+telex,vi,1,modern	aw	ă
+telex,vi,1,modern	aww	aw
+telex,vi,1,modern	ow	ơ
+telex,vi,1,modern	uw	ư
+telex,vi,1,modern	uww	uw
+telex,vi,1,modern	kw	kw
+telex,vi,1,modern	new	new
+telex,vi,1,modern	threw	threw
+telex,vi,1,modern	sweet	sweet
+
+# smart off is pure Telex and keeps the same escape
+telex,vi,0,modern	ww	w
+telex,vi,0,modern	tww	tw
+
+# VNI has no `w` operator: every `w` is a literal letter
+vni,vi,1,modern	ww	ww

@@ -218,7 +218,7 @@ Process keys left to right, maintaining:
 |---|---|
 | `aa` `ee` `oo` | merge the **immediately preceding** letter into â / ê / ô |
 | `aw` `ow` `uw` | apply ă / ơ / ư to the nearest previous `a`/`o`/`u` (search backwards through the letters, skipping consonants) |
-| `w` with no target | UniKey's standalone `w` → `ư`: at the start of a word, after a single letter that is not `w e y f j k z` (`tw → tư`, `bw → bư`, but `ew`/`kw` stay), and after the two-letter onsets `tr th ch nh ng kh gi ph gh` (`chw → chư`). Everywhere else it is a literal `w` (`new`, `threw`, `few`, `view`, `kw`) |
+| `w` with no target | UniKey's standalone `w` → `ư`: at the start of a word, after a single letter that is not `w e y f j k z` (`tw → tư`, `bw → bư`, but `ew`/`kw` stay), and after the two-letter onsets `tr th ch nh ng kh gi ph gh` (`chw → chư`). Everywhere else it is a literal `w` (`new`, `threw`, `few`, `view`, `kw`). Repeating the `w` cancels that `ư` and leaves a literal `w` (`ww → w`, `tww → tw`, `chww → chw`) |
 | `dd` | merge into `đ` **only at the start of the word** (first two keys) |
 | `s` `f` `r` `x` `j` | tone: sắc / huyền / hỏi / ngã / nặng — applies only when the word has a vowel, otherwise it is a literal letter |
 | `z` | remove: tone first; if no tone, all quality marks (including `đ`); if nothing to remove, literal `z` |
@@ -237,6 +237,13 @@ the letter is marked `locked` (so it cannot merge again) and the operator key is
 appended as a **literal, locked letter**. Examples: `aaa → aa`, `ddd → dd`,
 `aww → aw`. For tone keys: if the same tone is already applied, remove the tone
 and append the literal tone letter (`ass → as`). `had_undo` is set in both cases.
+
+The standalone `w` is the one operator whose letter came from the key itself
+(`w` → `ư`), so its undo *replaces* the letter instead of appending one:
+`ww → w` (not `uw`, and never the raw `ww`), `tww → tw`, `chww → chw`. Because
+that key no longer maps one-to-one to a rendered letter, the smart fallback
+renders the letters literally for the rest of the word (`wwa → wa`,
+`wwho → who`) instead of falling back to the raw keystrokes.
 
 **VNI operators** (digits)
 
