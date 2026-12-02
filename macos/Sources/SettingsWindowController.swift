@@ -261,7 +261,7 @@ final class SettingsWindowController: NSObject {
         insertControl.segmentStyle = .rounded
         insertControl.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
 
-        let smartHelp = wrappingLabel("Ưu tiên tiếng Việt: cách gõ tạo được từ tiếng Việt phổ biến thì bỏ dấu; từ tiếng Anh được giữ nguyên khi không thể là tiếng Việt (hello, meeting, google), khi phím dấu nằm trong cụm phụ âm tiếng Anh (best, test, list, first, word), hoặc khi đó là từ tiếng Anh thông dụng mà cách đọc tiếng Việt là từ hiếm (this, does, door, down). Tắt để luôn bỏ dấu.",
+        let smartHelp = wrappingLabel("Ưu tiên tiếng Việt: cách gõ tạo được từ tiếng Việt phổ biến thì bỏ dấu (kể cả khi gõ dấu trước âm cuối: carm, toasn); từ tiếng Anh được giữ nguyên khi không thể là tiếng Việt (hello, meeting, google) hoặc khi đó là từ tiếng Anh thông dụng trùng cách gõ (best, test, cast, this, does, door, down). Tắt để luôn bỏ dấu.",
                                       size: 11,
                                       color: .secondaryLabelColor)
         let insertHelp = wrappingLabel("Marked hiển thị chữ đang gõ dưới dạng gạch chân (mặc định). Direct ghi trực tiếp vào tài liệu — dùng khi Terminal/VSCode hiển thị sai.",

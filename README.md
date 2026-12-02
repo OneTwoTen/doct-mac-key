@@ -22,14 +22,17 @@ hỗ trợ **Telex**, **VNI**, chế độ **tiếng Việt / tiếng Anh**, chu
 - **VNI**: dấu `1 2 3 4 5`, `0` xoá dấu, `6` â/ê/ô, `7` ơ/ư, `8` ă, `9` đ.
 - **Đặt dấu thông minh**: `tiếng`, `đường`, `người`, `hoà`/`hòa`, `thuỷ`/`thủy` (kiểu mới / kiểu cũ),
   xử lý đúng `qu`, `gi`, nguyên âm đôi/ba, âm cuối.
+- **Đặt dấu tự do**: gõ dấu ở đâu trong từ cũng được — trước hay sau âm cuối
+  (`carm→cảm`, `toasn→toán`, `asnh→ánh`) — không bị biến thành chữ tiếng Anh.
 - **Ưu tiên tiếng Việt, nhưng không bẻ từ tiếng Anh**: cách gõ nào tạo được **từ
   Việt phổ biến** thì ra tiếng Việt (`queen→quên`, `chair→chải`, `treen→trên`,
   `these→thế`); từ tiếng Anh được giữ nguyên khi không thể là tiếng Việt
-  (`hello`, `meeting`, `google`) hoặc khi phím dấu nằm trong cụm phụ âm tiếng Anh
-  (`best`, `test`, `list`, `last`, `most`, `must`, `first`, `word`, `work`), hoặc
-  khi đó là từ tiếng Anh thông dụng mà cách đọc tiếng Việt là từ hiếm (`this`,
-  `those`, `does`, `goes`, `door`, `down`, `wrong`). Muốn gõ tiếng Anh chắc chắn
-  từng chữ thì chuyển chế độ EN bằng `⌃⌥V`.
+  (`hello`, `meeting`, `google`) hoặc khi đó là từ tiếng Anh thông dụng trùng
+  cách gõ — kể cả các từ có phím dấu nằm trong cụm phụ âm (`best`, `test`,
+  `cast`, `corn`, `list`, `last`, `most`, `must`, `first`, `word`, `work`) —
+  hoặc khi cách đọc tiếng Việt là từ hiếm (`this`, `those`, `does`, `goes`,
+  `door`, `down`, `wrong`). Muốn gõ tiếng Anh chắc chắn từng chữ thì chuyển chế
+  độ EN bằng `⌃⌥V`.
 - **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; còn `kw`,
   `ew`, `new`, `threw` vẫn là `w`.
 - **Khôi phục / undo**: gõ lặp phím biến đổi để huỷ (`aaa→aa`, `ass→as`), `z` xoá dấu,
@@ -245,7 +248,7 @@ và nạp lại).
 | `mode` | `vi` / `en` | chế độ gõ mặc định |
 | `method` | `telex` / `vni` | kiểu gõ |
 | `tone_style` | `modern` / `traditional` | `hoà/thuỷ/khoẻ` hay `hòa/thủy/khỏe` |
-| `smart_english` | `true` / `false` | tự nhận biết từ không phải tiếng Việt (cụm phụ âm + danh sách từ tiếng Anh thông dụng) |
+| `smart_english` | `true` / `false` | tự nhận biết từ không phải tiếng Việt (danh sách từ tiếng Anh thông dụng, gồm cả các từ có cụm phụ âm) |
 | `insert_mode` | `marked` / `direct` | cách chèn chữ: dùng marked text (mặc định) hoặc tự thay thế trực tiếp |
 | `hotkeys` | chuỗi | dạng `ctrl+alt+v`, `cmd+shift+1`, … |
 

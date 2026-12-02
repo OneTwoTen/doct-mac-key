@@ -1,0 +1,47 @@
+# DoctKey acceptance fixtures — free-order Telex and the English fallback.
+# Format: method,mode,smart,tone_style <TAB> keys <TAB> expected document text
+#
+# Vietnamese does not require the tone key at the end of the word: typing it
+# right before the final consonant is a very common habit (`carm` -> cảm,
+# `toasn` -> toán). The English fallback must never steal that operator and
+# leave an extra literal letter behind. The ambiguous shape (`best`, `cast`,
+# `corn`) is decided by the curated collision list in `core/src/english.rs`,
+# never by a spelling rule.
+
+# tone key before the coda stays a Vietnamese operator
+telex,vi,1,modern	carm	cảm
+telex,vi,1,modern	carm own	cảm ơn
+telex,vi,1,modern	toasn	toán
+telex,vi,1,modern	toasn hojc	toán học
+telex,vi,1,modern	vasn	ván
+telex,vi,1,modern	casrn	cản
+telex,vi,1,modern	basng	báng
+telex,vi,1,modern	asnh	ánh
+telex,vi,1,modern	oosng	ống
+telex,vi,1,modern	uwsc	ức
+telex,vi,1,modern	tieesng	tiếng
+telex,vi,1,modern	vieejt	việt
+
+# the same shape with smart off is pure Telex
+telex,vi,0,modern	carm	cảm
+telex,vi,0,modern	toasn	toán
+
+# English words with a tone letter inside a consonant cluster stay literal
+telex,vi,1,modern	best test	best test
+telex,vi,1,modern	cast	cast
+telex,vi,1,modern	corn turn	corn turn
+telex,vi,1,modern	best	best
+telex,vi,1,modern	first	first
+telex,vi,1,modern	most	most
+telex,vi,1,modern	must	must
+telex,vi,1,modern	worst	worst
+
+# mixing both in one document keeps each word on its own correct reading
+telex,vi,1,modern	carm cast	cảm cast
+telex,vi,1,modern	carm test	cảm test
+telex,vi,1,modern	toasn corn	toán corn
+
+# VNI free order: the tone digit may precede the coda as well
+vni,vi,1,modern	toa1n	toán
+vni,vi,1,modern	can1	cán
+vni,vi,1,modern	u7c1	ức

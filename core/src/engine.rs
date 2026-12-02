@@ -205,17 +205,20 @@ fn vietnamese_after_horn(next: Option<&Letter>) -> bool {
 ///
 /// Priority is Vietnamese-first, the way UniKey behaves: whenever the untoned
 /// form is a Vietnamese syllable/prefix, its rendering wins — even when the same
-/// keystrokes spell an English word (`treen → trên`, `queen → quên`). Two things
-/// give English back, both in Vietnamese mode with the smart fallback on:
+/// keystrokes spell an English word (`treen → trên`, `queen → quên`). What gives
+/// English back, in Vietnamese mode with the smart fallback on, is the
+/// **English collision list** ([`english`]): a curated list of English words
+/// whose Telex reading would otherwise change (`this`, `does`, `door`,
+/// `photo`, but also the ambiguous cluster shape `best`, `cast`, `corn`,
+/// `turn`). Keystrokes that spell a common Vietnamese word stay Vietnamese
+/// (`these → thế`, `there → thể`, `been → bên`), which is the documented
+/// Vietnamese-first rule.
 ///
-/// * the **consonant-cluster rule** (see [`telex::replay`]): a tone key inside an
-///   English cluster can never be a Telex operator, so `best`, `test`, `first`,
-///   `text` keep their letters without needing a word list;
-/// * the **English collision list** ([`english`]): a curated list of common
-///   English words whose Vietnamese reading is *not* a common Vietnamese word
-///   (`this`, `does`, `door`, `down`, `wrong`, `photo`). Keystrokes that spell a
-///   common Vietnamese word stay Vietnamese (`these → thế`, `there → thể`,
-///   `been → bên`), which is the documented Vietnamese-first rule.
+/// The cluster shape is deliberately **not** decided by a spelling rule: a
+/// Vietnamese typist may press the tone key before the final consonant
+/// (`carm → cảm`, `toasn → toán`), exactly like English spells `best`/`cast`.
+/// Only the word list can tell the two readings apart, so arbitrary keystrokes
+/// stay Vietnamese and the listed English words keep their letters.
 ///
 /// A form that cannot be Vietnamese always falls back to the literal keystrokes,
 /// which is what keeps `hello`, `meeting` or `google` intact.
@@ -235,7 +238,6 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
         Method::Telex => telex::replay(
             raw,
             cfg.tone_style,
-            cfg.mode == Mode::Vi && cfg.smart_english,
             letters,
             &mut tone,
             &mut last_key_undo,
@@ -271,10 +273,10 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     // pattern.
     let undo_exemption = last_key_undo && (valid || raw.len() <= 3);
     // A known English collision keeps its literal keystrokes even when the same
-    // keys also spell a Vietnamese syllable (`best` is fixed by the cluster rule,
-    // but `this`, `does`, `door`, `down` need the list). The list only contains
-    // words whose Vietnamese reading is not a common Vietnamese word, so
-    // Vietnamese-first still wins for `trên`, `thế`, `thể`, `quên`, `chải`…
+    // keys also spell a Vietnamese syllable (`this`, `does`, `best`, `cast`, …).
+    // The list is curated so that Vietnamese-first still wins for `trên`, `thế`,
+    // `thể`, `quên`, `chải`, `carm` → `cảm`…: free-order Vietnamese keystroke
+    // sequences are not English words and therefore never listed.
     let english = cfg.mode == Mode::Vi && cfg.smart_english && is_english_raw(raw);
     // Vietnamese-first (UniKey parity): a valid Vietnamese form wins, unless the
     // keystrokes are a known English collision. English also survives because it
@@ -995,15 +997,15 @@ mod tests {
         assert_eq!(engine.feed_key(1).op, Op::Pass);
     }
 
-    /// The reported regression: a tone key inside an English consonant cluster
-    /// (`st`, `rt`, `xt`, …) can never be a Vietnamese operator, so the word
-    /// keeps its letters instead of losing one to a tone mark.
+    /// English words whose tone letter sits inside a consonant cluster keep
+    /// their letters: the collision list carries them (`best`, `corn`, `turn`).
     #[test]
-    fn english_consonant_clusters_keep_the_tone_key_as_a_letter() {
+    fn english_cluster_collisions_keep_their_letters() {
         for word in [
             "best", "test", "rest", "nest", "lest", "pest", "vest", "chest", "quest", "guest",
             "list", "last", "lost", "most", "must", "post", "cost", "host", "past", "first",
             "sort", "part", "form", "word", "work", "world", "arm", "art", "wrist", "internet",
+            "cast", "corn", "turn", "dust", "trust", "worst",
         ] {
             assert_eq!(word_of(TELEX_VI, word), word, "word {word:?}");
         }
@@ -1017,9 +1019,38 @@ mod tests {
         ] {
             assert_eq!(word_of(TELEX_VI, keys), expected, "keys {keys:?}");
         }
-        // Smart off is pure Telex: the cluster rule does not run.
+        // Smart off is pure Telex: the collision list is not consulted.
         assert_eq!(word_of(TELEX_VI_NO_SMART, "test"), "tét");
         assert_eq!(word_of(TELEX_VI_NO_SMART, "best"), "bét");
+    }
+
+    /// Regression: the English fallback used to treat a tone key followed by a
+    /// consonant as an English cluster and kept it literal, so a Vietnamese
+    /// word typed with the mark before the final consonant came out as raw
+    /// keystrokes with an extra letter (`carm ơn` instead of `cảm ơn`). The
+    /// ambiguous shape is now resolved by the collision list, so free-order
+    /// Vietnamese typing stays Vietnamese.
+    #[test]
+    fn free_order_tone_before_the_coda_stays_vietnamese() {
+        for (keys, expected) in [
+            ("carm", "cảm"),
+            ("toasn", "toán"),
+            ("vasn", "ván"),
+            ("casrn", "cản"),
+            ("basng", "báng"),
+            ("asnh", "ánh"),
+            ("oosng", "ống"),
+            ("uwsc", "ức"),
+            ("tieesng", "tiếng"),
+            ("vieejt", "việt"),
+        ] {
+            assert_eq!(word_of(TELEX_VI, keys), expected, "keys {keys:?}");
+        }
+        // The whole document keeps the Vietnamese reading at every word.
+        assert_eq!(crate::sim::simulate(TELEX_VI, "carm own"), "cảm ơn");
+        assert_eq!(crate::sim::simulate(TELEX_VI, "toasn hojc"), "toán học");
+        // Smart off is pure Telex and already applied the mark.
+        assert_eq!(word_of(TELEX_VI_NO_SMART, "carm"), "cảm");
     }
 
     /// A known English collision wins when its Vietnamese reading is obscure.
