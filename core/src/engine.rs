@@ -158,6 +158,40 @@ fn is_english_raw(raw: &[RawKey]) -> bool {
     std::str::from_utf8(&buf[..raw.len()]).is_ok_and(english::is_english)
 }
 
+/// Restore literal keystrokes after omitting a consumed Telex escape key.
+///
+/// `ww` is a single literal `w`, not two letters. Keep the user's casing and
+/// every later key so `wwebhook` can fall back to `webhook` without applying
+/// Telex to the remaining `oo`.
+fn raw_string_without_key(raw: &[RawKey], omitted_index: usize) -> String {
+    let mut out = String::with_capacity(raw.len().saturating_sub(1));
+    for (index, key) in raw.iter().enumerate() {
+        if index != omitted_index {
+            out.push(key.literal());
+        }
+    }
+    out
+}
+
+/// Recognise a small set of English spellings typed by doubling a Telex
+/// operator key. This lets `serrvice` fall back to `service` while leaving real
+/// doubled-letter English spellings such as `message` untouched.
+fn escaped_english_candidate(raw: &[RawKey], method: Method) -> Option<String> {
+    if method != Method::Telex {
+        return None;
+    }
+    for index in 1..raw.len() {
+        let key = raw[index].ch;
+        if raw[index - 1].ch == key && matches!(key, 'a' | 'e' | 'o' | 's' | 'f' | 'r' | 'x') {
+            let candidate = raw_string_without_key(raw, index);
+            if english::is_escaped_english(&candidate) {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 fn has_forbidden_checked_tone(letters: &[Letter], tone: Option<Tone>) -> bool {
     if !matches!(tone, Some(Tone::Grave | Tone::Hook | Tone::Tilde)) {
         return false;
@@ -229,15 +263,15 @@ fn vietnamese_after_horn(next: Option<&Letter>) -> bool {
 /// The fallback has one exception — "keep the Vietnamese rendering even though
 /// it is not valid" — which is deliberately narrow: it applies only when the
 /// **last** raw key was itself an undo/removal (a repeated operator undo, or
-/// `z`/`0` clearing a mark). An undo earlier in the word does not exempt later
-/// ordinary keystrokes, so `aaa` keeps `aa` but `hardware` and `message` fall
-/// back to their literal keystrokes.
+/// `z`/`0` clearing a mark). Earlier repeated-key escapes are normalized only
+/// when they match a known English spelling (`serrvice` → `service`); ordinary
+/// words such as `hardware` and `message` still fall back to their literal keys.
 fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> Rendered {
     letters.clear();
     let mut tone = None;
     let mut last_key_undo = false;
     let mut standalone_w = None;
-    let mut w_escape = false;
+    let mut w_escape_at = None;
     match cfg.method {
         Method::Telex => telex::replay(
             raw,
@@ -246,7 +280,7 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
             &mut tone,
             &mut last_key_undo,
             &mut standalone_w,
-            &mut w_escape,
+            &mut w_escape_at,
         ),
         Method::Vni => vni::replay(
             raw,
@@ -284,23 +318,38 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
     // `thể`, `quên`, `chải`, `carm` → `cảm`…: free-order Vietnamese keystroke
     // sequences are not English words and therefore never listed.
     let english = cfg.mode == Mode::Vi && cfg.smart_english && is_english_raw(raw);
+    let escaped_english = if cfg.mode == Mode::Vi && cfg.smart_english {
+        escaped_english_candidate(raw, cfg.method)
+    } else {
+        None
+    };
     // Vietnamese-first (UniKey parity): a valid Vietnamese form wins, unless the
     // keystrokes are a known English collision. English also survives because it
     // is *not* Vietnamese (`hello`, `meeting`, `google`) or because the last key
     // was an undo (see above).
     //
-    // `ww` is the exception: the repeated key *replaces* the standalone `ư`
-    // (`ww` → `w`), so the raw keys no longer map one-to-one to the letters.
-    // Falling back to the raw keystrokes would bring the cancelled key back
-    // (`ww`, `tww`, `chww` — "extra characters"); render the letters instead.
+    // A repeated standalone `w` *replaces* the `ư` (`ww` → `w`), so remove
+    // only that escape key when restoring the rest of an English word literally
+    // (`wwebhook` → `webhook`). Repeated tone/quality escapes are normalized
+    // only when the result matches a known English spelling.
     let escaped = cfg.mode == Mode::Vi
         && cfg.smart_english
         && !raw.is_empty()
-        && !w_escape
-        && (english || (!valid && !undo_exemption));
+        && (w_escape_at.is_some()
+            || english
+            || escaped_english.is_some()
+            || (!valid && !undo_exemption));
 
     let word = if escaped {
-        raw_string(raw)
+        if let Some(index) = w_escape_at {
+            raw_string_without_key(raw, index)
+        } else if english {
+            raw_string(raw)
+        } else if let Some(candidate) = escaped_english {
+            candidate
+        } else {
+            raw_string(raw)
+        }
     } else {
         let placement =
             tone.and_then(|tone| tone::place(letters, cfg.tone_style).map(|index| (tone, index)));

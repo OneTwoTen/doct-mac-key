@@ -4,8 +4,9 @@
 //! Telex eats operator letters: the `s` of `best` becomes `sắc`, the `o`+`w` of
 //! `down` becomes `ơ`, the `r` of `corn` becomes `hỏi`. When the same keystrokes
 //! also spell a Vietnamese syllable, spelling alone cannot tell the two readings
-//! apart, so the engine needs a list. This is a list of *collisions*, not a
-//! dictionary.
+//! apart, so the engine needs a list. `WORDS` is a list of *collisions*, not a
+//! dictionary. A small second list covers common English spellings created when
+//! a user repeats a Telex operator to escape it (`serrvice` → `service`).
 //!
 //! # Curation policy
 //!
@@ -31,6 +32,10 @@
 //!    the word before the repeat was a valid Vietnamese reading; the English
 //!    words where it is (`boss`, `mass`, …) are listed here so their doubled
 //!    letters survive.
+//! 4. **Repeated-key escapes** (`serrvice` → `service`): some English input
+//!    requires doubling a Telex operator key. A small allowlist recognizes the
+//!    resulting spelling, while real English double letters such as `message`
+//!    continue to use the literal fallback.
 //!
 //! When both readings are common the Vietnamese one wins — the project's
 //! Vietnamese-first rule — so words such as `these` (`thế`), `there` (`thể`),
@@ -183,6 +188,50 @@ pub const WORDS: &[&str] = &[
     "wuss", "xanax", "xerox", "yengee",
 ];
 
+/// English spellings that a user can reach by doubling a Telex operator to
+/// escape it, for example `serrvice` → `service`. Ordinary English words with
+/// real doubled letters still use the literal fallback above.
+const ESCAPED_WORDS: &[&str] = &[
+    "coffee",
+    "cooperation",
+    "cooperate",
+    "correct",
+    "correction",
+    "current",
+    "different",
+    "difference",
+    "effect",
+    "effective",
+    "message",
+    "messages",
+    "office",
+    "offices",
+    "offer",
+    "offered",
+    "offering",
+    "offers",
+    "official",
+    "officially",
+    "officials",
+    "press",
+    "process",
+    "professional",
+    "professor",
+    "service",
+    "services",
+    "serve",
+    "served",
+    "server",
+    "servers",
+    "serves",
+    "serving",
+    "success",
+    "successful",
+    "suffer",
+    "sufficient",
+    "traffic",
+];
+
 /// Whether `word` (lowercase literal keystrokes) is a known English collision.
 ///
 /// Binary search over [`WORDS`]; `word` must already be lowercase.
@@ -191,6 +240,16 @@ pub fn is_english(word: &str) -> bool {
         return false;
     }
     WORDS.binary_search(&word).is_ok()
+}
+
+/// Whether `word` is a common English spelling that can be reached by
+/// collapsing one repeated Telex operator key.
+pub fn is_escaped_english(word: &str) -> bool {
+    word.len() <= MAX_WORD_LEN
+        && word.is_ascii()
+        && ESCAPED_WORDS
+            .iter()
+            .any(|candidate| candidate.eq_ignore_ascii_case(word))
 }
 
 #[cfg(test)]
@@ -255,6 +314,30 @@ mod tests {
     fn rejects_uncollided_and_non_ascii_input() {
         for word in ["", "vieejt", "tieengs", "hello", "meeting", "google", "x", "ñ"] {
             assert!(!is_english(word), "{word} should not be English");
+        }
+    }
+
+    #[test]
+    fn detects_repeated_operator_english_spellings() {
+        for word in [
+            "service",
+            "services",
+            "server",
+            "press",
+            "offer",
+            "office",
+            "message",
+            "coffee",
+            "cooperation",
+            "Service",
+        ] {
+            assert!(is_escaped_english(word), "{word} should be escaped English");
+        }
+        for word in ["servie", "pres", "mesage", "ofice", "cofee", "ñ"] {
+            assert!(
+                !is_escaped_english(word),
+                "{word} should not be escaped English"
+            );
         }
     }
 }

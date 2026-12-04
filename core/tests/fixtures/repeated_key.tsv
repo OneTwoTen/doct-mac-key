@@ -34,6 +34,17 @@ telex,vi,1,modern	deliveryor	deliveryor
 telex,vi,1,modern	coffee	coffee
 telex,vi,1,modern	error	error
 
+# an explicit repeated-operator escape normalizes to the English spelling
+telex,vi,1,modern	serrvice	service
+telex,vi,1,modern	serrver	server
+telex,vi,1,modern	serrvices	services
+telex,vi,1,modern	prress	press
+telex,vi,1,modern	offfer	offer
+telex,vi,1,modern	offfice	office
+telex,vi,1,modern	messsage	message
+telex,vi,1,modern	cofffee	coffee
+telex,vi,1,modern	coooperation	cooperation
+
 # smart off is pure Telex and always undoes
 telex,vi,0,modern	serr	ser
 telex,vi,0,modern	tooss	tôs

@@ -36,6 +36,10 @@ hỗ trợ **Telex**, **VNI**, chế độ **tiếng Việt / tiếng Anh**, chu
 - **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; bấm `w`
   lần nữa để lấy chữ `w` (`ww`→`w`, `tww`→`tw`, `chww`→`chw`); còn `kw`, `ew`,
   `new`, `threw` vẫn là `w`.
+- **Giữ nguyên từ tiếng Anh khi dùng phím escape Telex**: trong chế độ ưu tiên
+  tiếng Việt, `wwebhook`→`webhook`, `wweekend`→`weekend`; các từ phổ biến như
+  `serrvice`→`service` cũng được nhận diện. Từ tiếng Việt và từ tiếng Anh có
+  chữ lặp thật như `message` vẫn theo quy tắc gõ hiện tại.
 - **Khôi phục / undo**: gõ lặp phím biến đổi để huỷ (`aaa→aa`, `ass→as`,
   `serr→ser`, `tooss→tôs`) — áp dụng cả trong từ dài, miễn phần trước phím lặp
   đang là tiếng Việt hợp lệ; `z` xoá dấu, `Esc` trả lại đúng các phím đã gõ,

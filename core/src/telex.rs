@@ -20,11 +20,10 @@ use crate::tone;
 /// * `standalone_w` is the index of the letter produced by a *standalone* `w`
 ///   (`w → ư`, UNC §5.2). The engine uses it to give the letter back to English
 ///   words when the `ư` cannot be part of a Vietnamese syllable.
-/// * `w_escape` is set when a repeated `w` cancelled a standalone `ư` (`ww` →
-///   `w`, `tww` → `tw`). The key then *replaces* the letter instead of appending
-///   one, so the raw keys no longer map one-to-one to the rendered letters and
-///   the engine must render the letters literally instead of falling back to the
-///   raw keystrokes.
+/// * `w_escape_at` records the raw-key index when a repeated `w` cancelled a
+///   standalone `ư` (`ww` → `w`, `tww` → `tw`). The key then *replaces* the
+///   letter instead of appending one, so the engine must omit that escape key
+///   when it restores the remaining English spelling literally.
 pub fn replay(
     raw: &[RawKey],
     style: ToneStyle,
@@ -32,18 +31,25 @@ pub fn replay(
     tone: &mut Option<Tone>,
     last_key_undo: &mut bool,
     standalone_w: &mut Option<usize>,
-    w_escape: &mut bool,
+    w_escape_at: &mut Option<usize>,
 ) {
     *standalone_w = None;
-    *w_escape = false;
+    *w_escape_at = None;
     let _ = style; // Telex placement uses the style at render time, not here.
-    for key in raw {
+    for (key_index, key) in raw.iter().enumerate() {
         *last_key_undo = false;
+        let mut key_w_escape = false;
         let upper = key.upper;
         match key.ch {
             'a' | 'e' | 'o' => apply_circumflex(letters, key.ch, upper, last_key_undo),
             'd' => apply_dstroke(letters, upper, last_key_undo),
-            'w' => apply_horn_after_ua(letters, upper, last_key_undo, standalone_w, w_escape),
+            'w' => apply_horn_after_ua(
+                letters,
+                upper,
+                last_key_undo,
+                standalone_w,
+                &mut key_w_escape,
+            ),
             'z' => *last_key_undo = remove_marks(letters, tone, upper),
             _ => {
                 if let Some(next) = Tone::from_telex(key.ch) {
@@ -70,6 +76,9 @@ pub fn replay(
                 }
                 // Digits and punctuation never enter a Telex raw word.
             }
+        }
+        if key_w_escape {
+            *w_escape_at = Some(key_index);
         }
     }
 }
@@ -286,7 +295,7 @@ mod tests {
         let mut tone = None;
         let mut last_key_undo = false;
         let mut standalone_w = None;
-        let mut w_escape = false;
+        let mut w_escape_at = None;
         replay(
             &keys,
             ToneStyle::Modern,
@@ -294,7 +303,7 @@ mod tests {
             &mut tone,
             &mut last_key_undo,
             &mut standalone_w,
-            &mut w_escape,
+            &mut w_escape_at,
         );
         (letters, tone, last_key_undo)
     }
@@ -495,7 +504,7 @@ mod tests {
             let mut tone = None;
             let mut last_key_undo = false;
             let mut standalone_w = None;
-            let mut w_escape = false;
+            let mut w_escape_at = None;
             replay(
                 &keys,
                 ToneStyle::Modern,
@@ -503,7 +512,7 @@ mod tests {
                 &mut tone,
                 &mut last_key_undo,
                 &mut standalone_w,
-                &mut w_escape,
+                &mut w_escape_at,
             );
             let index =
                 tone.and_then(|tone| tone::place(&letters, ToneStyle::Modern).map(|i| (tone, i)));

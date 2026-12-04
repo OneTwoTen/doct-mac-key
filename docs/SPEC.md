@@ -242,8 +242,9 @@ The standalone `w` is the one operator whose letter came from the key itself
 (`w` → `ư`), so its undo *replaces* the letter instead of appending one:
 `ww → w` (not `uw`, and never the raw `ww`), `tww → tw`, `chww → chw`. Because
 that key no longer maps one-to-one to a rendered letter, the smart fallback
-renders the letters literally for the rest of the word (`wwa → wa`,
-`wwho → who`) instead of falling back to the raw keystrokes.
+removes only the escape key and keeps the rest literal (`wwa → wa`,
+`wwho → who`, `wwebhook → webhook`, `wweekend → weekend`). This prevents later
+Telex operators in the same English word from being applied.
 
 **VNI operators** (digits)
 
@@ -310,8 +311,8 @@ Tone marks never change case.
 Priority is **Vietnamese-first**, the way UniKey behaves: keystrokes that spell a
 common Vietnamese word are rendered as Vietnamese, even when they also spell an
 English word (`treen → trên`, `queen → quên`, `chair → chải`, `there → thể`,
-`these → thế`, `been → bên`, `cats → cát`). English typing is protected by two
-rules that only apply in `mode == "vi"` with `smart_english` on:
+`these → thế`, `been → bên`, `cats → cát`). English typing is protected by
+three rules that only apply in `mode == "vi"` with `smart_english` on:
 
 1. **Impossible Vietnamese**: most English words are not Vietnamese spellings
    (`hello`, `meeting`, `google`, `church`, `boring`, `choose`, `order`, `class`,
@@ -329,9 +330,16 @@ rules that only apply in `mode == "vi"` with `smart_english` on:
    absent from the list; the same keys with the tone last stay Vietnamese
    (`bets → bét`, `lits → lít`, `quets → quét`), and `vieejt` still renders
    `việt`.
+3. **Repeated-key escapes**: doubling a Telex operator escapes its mark, so the
+   extra key is dropped and the remaining spelling is kept literal when it is a
+   known English word (`serrvice → service`, `prress → press`, `offfer → offer`,
+   `cofffee → coffee`). A repeated standalone `w` likewise drops only the escape
+   key, so later operators in the same word stay literal (`wwebhook → webhook`,
+   `wword → word`). Real doubled English letters are not affected (`message`,
+   `coffee`, `boss`).
 
-Smart off (`smart_english: false`) disables both rules and always renders the
-Telex interpretation (`test → tét`, `best → bét`).
+Smart off (`smart_english: false`) disables all three rules and always renders
+the Telex interpretation (`test → tét`, `best → bét`).
 
 The detailed order of checks:
 
@@ -355,7 +363,10 @@ The detailed order of checks:
   `amass`) are carried by the collision list, while words where the pre-undo form
   was never Vietnamese keep their literal keystrokes (`order`, `class`, `staff`,
   `deliveryor`, `hardware`, `message`). An undo that happened earlier and was
-  followed by more keys never exempts the word.
+  followed by more keys never exempts the word by itself. A small allowlist
+  handles common English words typed by doubling an operator (`serrvice →
+  service`) while actual doubled English spellings such as `message` remain
+  literal.
 * `w → ư` (5.2) is undone when the letter after the `ư` can never follow it in a
   syllable (`sweet → sweet`), and at the end of the word when it is the blind
   `ưo` pair (`two → two`; `ưo` only exists while a coda is still coming, as in
