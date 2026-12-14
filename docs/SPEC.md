@@ -330,6 +330,15 @@ three rules that only apply in `mode == "vi"` with `smart_english` on:
    absent from the list; the same keys with the tone last stay Vietnamese
    (`bets → bét`, `lits → lít`, `quets → quét`), and `vieejt` still renders
    `việt`.
+
+   The list also carries common English words whose Vietnamese reading is not a
+   Vietnamese word at all: the `-ore` family (`chore`, `bore`, `tore`, `sore`,
+   `pore`, `lore` → `choẻ`, `boẻ`, …), developer shorthand (`diff`, `dist`,
+   `misc`, `param`, `params`, `perf`, `refs`) and cluster/plural forms
+   (`charts`, `parts`, `ports`, `sorts`, `texts`, `gifts`, `lenses`, `pasta`,
+   `vary`, `verse`). Plurals of an already-listed short word do not need their
+   own entry (`tests`, `lists`, `posts`, `hosts`, `costs`, `trusts`: see the
+   undo exception below).
 3. **Repeated-key escapes**: doubling a Telex operator escapes its mark, so the
    extra key is dropped and the remaining spelling is kept literal when it is a
    known English word (`serrvice → service`, `prress → press`, `offfer → offer`,
@@ -357,10 +366,15 @@ The detailed order of checks:
   still a Vietnamese syllable/prefix, when the whole word is a tiny 2–3 key undo
   pattern (`aaa → aa`, `ass → as`, `ddd → dd`, `aww → aw`, `aasz → â`,
   `aaszz → a`, `vieejtz → viêt`), or when the **word before the repeated key was
-  a valid Vietnamese reading** — a repeated operator is how the user cancels a
-  wrong mark, so `serr → ser` and `tooss → tôs`. English spellings whose doubled
-  letter collides with that rule (`boss`, `pass`, `less`, `mass`, `basis`,
-  `amass`) are carried by the collision list, while words where the pre-undo form
+  a valid *and actually rendered* Vietnamese reading** — a repeated operator is
+  how the user cancels a wrong mark, so `serr → ser` and `tooss → tôs`. A prefix
+  that the smart fallback already turned into literal English is not such a
+  reading, so a repeated tone key keeps the English spelling instead of undoing
+  a mark that was never on screen (`horse` + `s` → `horses`, not `hoes`; same for
+  `tests`, `lists`, `posts`, `hosts`, `costs`, `trusts`, `roses`, `discs`,
+  `ghosts`). English spellings whose doubled letter collides with that rule
+  (`boss`, `pass`, `less`, `mass`, `basis`, `amass`) are carried by the collision
+  list, while words where the pre-undo form
   was never Vietnamese keep their literal keystrokes (`order`, `class`, `staff`,
   `deliveryor`, `hardware`, `message`). An undo that happened earlier and was
   followed by more keys never exempts the word by itself. A small allowlist

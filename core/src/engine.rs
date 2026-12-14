@@ -341,10 +341,12 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
             || (!valid && !undo_exemption));
 
     let word = if escaped {
-        if let Some(index) = w_escape_at {
-            raw_string_without_key(raw, index)
-        } else if english {
+        // A listed English word wins over the `w`-escape normalisation: `whew`
+        // is a whole word, not `w` + `he` + an escape key (`whe`).
+        if english {
             raw_string(raw)
+        } else if let Some(index) = w_escape_at {
+            raw_string_without_key(raw, index)
         } else if let Some(candidate) = escaped_english {
             candidate
         } else {
@@ -375,15 +377,25 @@ fn render_word_into(cfg: &Config, raw: &[RawKey], letters: &mut Vec<Letter>) -> 
 /// Vietnamese syllable and keeps the literal keystrokes. Words where the
 /// pre-undo form *is* Vietnamese but the spelling is English (`boss`, `pass`,
 /// `mass`, …) are carried by the collision list in [`english`].
+///
+/// A prefix that already fell back to its literal English spelling is not a
+/// Vietnamese reading, even when its letters happen to form a syllable
+/// (`horse` → `hoe`): otherwise the repeated `s` of `horses` would undo a mark
+/// that was never on screen and drop a letter (`hoes`).
 fn prefix_was_valid(cfg: &Config, raw: &[RawKey]) -> bool {
+    prefix_rendering(cfg, raw).is_some_and(|rendered| rendered.valid && !rendered.escaped)
+}
+
+/// Render the word *before* the last raw key, if there is one.
+fn prefix_rendering(cfg: &Config, raw: &[RawKey]) -> Option<Rendered> {
     let Some((_, prefix)) = raw.split_last() else {
-        return false;
+        return None;
     };
     if prefix.is_empty() {
-        return false;
+        return None;
     }
     let mut letters = Vec::with_capacity(prefix.len());
-    render_word_into(cfg, prefix, &mut letters).valid
+    Some(render_word_into(cfg, prefix, &mut letters))
 }
 
 /// The DoctKey composition engine.
@@ -1485,6 +1497,19 @@ mod tests {
             "success",
             "less",
             "pass",
+            // A plural/verb form whose final `s` repeats an earlier tone key
+            // (`test` + `s`) must not undo a mark the prefix never showed.
+            "tests",
+            "lists",
+            "posts",
+            "hosts",
+            "costs",
+            "trusts",
+            "horses",
+            "roses",
+            "discs",
+            "ghosts",
+            "hoses",
         ] {
             assert_eq!(word_of(TELEX_VI, word), word, "smart fallback for {word}");
         }
@@ -1493,6 +1518,27 @@ mod tests {
         assert_eq!(word_of(TELEX_VI, "aaa"), "aa");
         assert_eq!(word_of(TELEX_VI, "aasz"), "â");
         assert_eq!(word_of(TELEX_VI, "vieejtz"), "viêt");
+    }
+
+    /// Regression: English words that end in a Telex tone letter after a valid
+    /// Vietnamese prefix used to be rendered as Vietnamese (`chore` → `choẻ`,
+    /// `perf` → `pè`). They are carried by the collision list now.
+    #[test]
+    fn common_english_words_with_an_obscure_vietnamese_reading_stay_literal() {
+        for word in [
+            "beep", "boar", "booze", "bore", "bores", "bosom", "boxer", "bury", "chaps", "charts",
+            "cheer", "chore", "chores", "coats", "coop", "diff", "dist", "dots", "downs",
+            "gangs", "gifts", "goats", "gown", "hips", "hums", "liar", "lenses", "loaf", "loot",
+            "lore", "lores", "loser", "misc", "moans", "moron", "niece", "nuns", "ore", "papa", "param",
+            "params", "parts", "pasta", "pastas", "pawn", "perf", "perfs", "pits", "poets",
+            "pore", "pores", "ports", "pots", "rays", "refs", "roar", "roars", "sins", "sore",
+            "sores", "sorts", "texts", "tore", "tores", "traps", "troop", "vary", "verse",
+            "verses", "whew",
+        ] {
+            assert_eq!(word_of(TELEX_VI, word), word, "word {word:?}");
+        }
+        // The same word typed in English mode is unaffected either way.
+        assert_eq!(crate::sim::simulate(TELEX_EN, "chore"), "chore");
     }
 
     #[test]

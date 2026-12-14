@@ -1,0 +1,117 @@
+# DoctKey acceptance fixtures — common English collisions (SPEC §5.5).
+# Format: method,mode,smart,tone_style <TAB> keys <TAB> expected document text
+#
+# English words whose Vietnamese Telex reading is obscure keep their letters.
+# Developer shorthand (`diff`, `dist`, `misc`, `param(s)`, `perf`, `refs`) and the
+# `-ore` family (`chore`, `bore`, ...) are reported collisions; plurals of a listed
+# short word (`tests`, `horses`, `trusts`) stay literal without their own entry.
+
+telex,vi,1,modern	chore	chore
+telex,vi,1,modern	chores	chores
+telex,vi,1,modern	chore(ci)	chore(ci)
+telex,vi,1,modern	Chore	Chore
+telex,vi,1,modern	CHORE	CHORE
+telex,vi,1,modern	do the chores	do the chores
+telex,vi,1,modern	perf	perf
+telex,vi,1,modern	perfs	perfs
+telex,vi,1,modern	param	param
+telex,vi,1,modern	params	params
+telex,vi,1,modern	refs	refs
+telex,vi,1,modern	diff	diff
+telex,vi,1,modern	dist	dist
+telex,vi,1,modern	misc	misc
+telex,vi,1,modern	lenses	lenses
+telex,vi,1,modern	pasta	pasta
+telex,vi,1,modern	pastas	pastas
+telex,vi,1,modern	charts	charts
+telex,vi,1,modern	parts	parts
+telex,vi,1,modern	ports	ports
+telex,vi,1,modern	sorts	sorts
+telex,vi,1,modern	texts	texts
+telex,vi,1,modern	gifts	gifts
+telex,vi,1,modern	rays	rays
+telex,vi,1,modern	vary	vary
+telex,vi,1,modern	verse	verse
+telex,vi,1,modern	verses	verses
+telex,vi,1,modern	ore	ore
+telex,vi,1,modern	bore	bore
+telex,vi,1,modern	bores	bores
+telex,vi,1,modern	tore	tore
+telex,vi,1,modern	tores	tores
+telex,vi,1,modern	sore	sore
+telex,vi,1,modern	sores	sores
+telex,vi,1,modern	pore	pore
+telex,vi,1,modern	pores	pores
+telex,vi,1,modern	lore	lore
+telex,vi,1,modern	lores	lores
+telex,vi,1,modern	liar	liar
+telex,vi,1,modern	loser	loser
+telex,vi,1,modern	cheer	cheer
+telex,vi,1,modern	beep	beep
+telex,vi,1,modern	moron	moron
+telex,vi,1,modern	niece	niece
+telex,vi,1,modern	roar	roar
+telex,vi,1,modern	roars	roars
+telex,vi,1,modern	traps	traps
+telex,vi,1,modern	hips	hips
+telex,vi,1,modern	boxer	boxer
+telex,vi,1,modern	troop	troop
+telex,vi,1,modern	coats	coats
+telex,vi,1,modern	goats	goats
+telex,vi,1,modern	gangs	gangs
+telex,vi,1,modern	coop	coop
+telex,vi,1,modern	nuns	nuns
+telex,vi,1,modern	pots	pots
+telex,vi,1,modern	loot	loot
+telex,vi,1,modern	dots	dots
+telex,vi,1,modern	loaf	loaf
+telex,vi,1,modern	downs	downs
+telex,vi,1,modern	poets	poets
+telex,vi,1,modern	bosom	bosom
+telex,vi,1,modern	hums	hums
+telex,vi,1,modern	papa	papa
+telex,vi,1,modern	boar	boar
+telex,vi,1,modern	booze	booze
+telex,vi,1,modern	bury	bury
+telex,vi,1,modern	chaps	chaps
+telex,vi,1,modern	gown	gown
+telex,vi,1,modern	pawn	pawn
+telex,vi,1,modern	moans	moans
+telex,vi,1,modern	sins	sins
+telex,vi,1,modern	whew	whew
+telex,vi,1,modern	tests	tests
+telex,vi,1,modern	lists	lists
+telex,vi,1,modern	posts	posts
+telex,vi,1,modern	hosts	hosts
+telex,vi,1,modern	costs	costs
+telex,vi,1,modern	trusts	trusts
+telex,vi,1,modern	horses	horses
+telex,vi,1,modern	roses	roses
+telex,vi,1,modern	discs	discs
+telex,vi,1,modern	ghosts	ghosts
+telex,vi,1,modern	hoses	hoses
+
+# Vietnamese-first still wins when the reading is a common Vietnamese word.
+# The same letters with the tone key typed last keep their mark.
+telex,vi,1,modern	these	thế
+telex,vi,1,modern	there	thể
+telex,vi,1,modern	been	bên
+telex,vi,1,modern	queen	quên
+telex,vi,1,modern	chair	chải
+telex,vi,1,modern	cats	cát
+telex,vi,1,modern	bets	bét
+telex,vi,1,modern	lits	lít
+telex,vi,1,modern	quets	quét
+telex,vi,1,modern	meetj	mệt
+telex,vi,1,modern	sots	sót
+telex,vi,1,modern	choer	choẻ
+telex,vi,1,modern	boer	boẻ
+
+# VNI never treats letters as operators, so English words pass through.
+vni,vi,1,modern	chore	chore
+vni,vi,1,modern	perf	perf
+vni,vi,1,modern	params	params
+
+# Smart off renders pure Telex, so the collision list is not consulted.
+telex,vi,0,modern	chore	choẻ
+telex,vi,0,modern	tests	tets

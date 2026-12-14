@@ -31,8 +31,10 @@ hỗ trợ **Telex**, **VNI**, chế độ **tiếng Việt / tiếng Anh**, chu
   cách gõ — kể cả các từ có phím dấu nằm trong cụm phụ âm (`best`, `test`,
   `cast`, `corn`, `list`, `last`, `most`, `must`, `first`, `word`, `work`) —
   hoặc khi cách đọc tiếng Việt là từ hiếm (`this`, `those`, `does`, `goes`,
-  `door`, `down`, `wrong`). Muốn gõ tiếng Anh chắc chắn từng chữ thì chuyển chế
-  độ EN bằng `⌃⌥V`.
+  `door`, `down`, `wrong`, `chore`, `perf`, `diff`, `params`, `charts`).
+  Dạng số nhiều của các từ đã nhận diện cũng được giữ nguyên (`tests`, `lists`,
+  `posts`, `horses`, `trusts`). Muốn gõ tiếng Anh chắc chắn từng chữ thì
+  chuyển chế độ EN bằng `⌃⌥V`.
 - **Phím `w` như UniKey**: `w`→`ư`, `tw`→`tư`, `chw`→`chư`, `nw`→`nư`; bấm `w`
   lần nữa để lấy chữ `w` (`ww`→`w`, `tww`→`tw`, `chww`→`chw`); còn `kw`, `ew`,
   `new`, `threw` vẫn là `w`.
@@ -289,7 +291,7 @@ cargo run --manifest-path core/Cargo.toml --bin doctkey-cli -- --repl
 | Không thấy DoctKey trong Input Sources | Mở cửa sổ **Cài đặt → Trạng thái** để xem lý do; đăng xuất/đăng nhập lại là bắt buộc trên macOS 26; bấm **Đăng ký bộ gõ**; nếu vẫn không được, xem chữ ký (ad-hoc?) và ký lại bằng Apple Development trong tab Trạng thái; hoặc chạy `scripts/diagnose.sh`. |
 | Đã chọn DoctKey nhưng gõ không ra dấu | Kiểm tra menu bar đang là `VI` (nhấn `⌃⌥V`); kiểm tra kiểu gõ đúng (`Telex`/`VNI`); thử đổi `insert_mode` sang `direct` nếu app không hiển thị marked text. |
 | macOS chặn bộ gõ chuẩn (không thấy trong Input Sources, chữ ký ad-hoc) | Dùng **Chế độ tương thích (CGEvent)**: tab Chung → bật, cấp quyền Accessibility, chọn bố cục ABC, bật khởi động cùng macOS. |
-| Gõ tiếng Anh bị bẻ dấu | Các từ thông dụng đã được giữ nguyên (`best`, `test`, `this`, `door`, …). Nếu gặp từ lạ trùng cách gõ tiếng Việt, chuyển sang chế độ EN (`⌃⌥V`) hoặc tắt **Ưu tiên tiếng Việt** trong Cài đặt. |
+| Gõ tiếng Anh bị bẻ dấu | Các từ thông dụng đã được giữ nguyên (`best`, `test`, `this`, `door`, `chore`, `perf`, …), kể cả số nhiều (`tests`, `horses`). Nếu gặp từ lạ trùng cách gõ tiếng Việt, chuyển sang chế độ EN (`⌃⌥V`) hoặc tắt **Ưu tiên tiếng Việt** trong Cài đặt. |
 | Không gõ được trong Terminal / VSCode / một số app | Đổi `insert_mode` sang `direct` trong config rồi nạp lại (`⌃⌥R`). |
 | App không chạy / menu bar không hiện | `pkill -f DoctKey` rồi chọn lại bộ gõ; xem log: `log stream --predicate 'process == "DoctKey"'`. |
 | macOS báo app không hợp lệ / chặn chữ ký | Ký bằng chứng chỉ Apple Development/Developer ID: `SIGN_ID="..." make install`. |
